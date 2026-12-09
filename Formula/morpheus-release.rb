@@ -168,14 +168,20 @@ class MorpheusRelease < Formula
 
     # Set PATH environment variable including Homebrew prefix in macOS app bundle
     inreplace "#{prefix}/Morpheus.app/Contents/Info.plist", "HOMEBREW_BIN_PATH", "#{HOMEBREW_PREFIX}/bin"
+
+    # Capture opt_prefix in post-install 
+    (libexec/"post-install").write <<~SH
+      #!/bin/sh
+      [ "$(uname -m)" = "arm64" ] || exit 0
+      exec /usr/bin/codesign -f -s - "#{opt_prefix}/Morpheus.app"
+    SH
+    chmod 0755, libexec/"post-install"  
   end
 
   post_install_steps do
     on_macos do
-      if Hardware::CPU.arm?
-        # Sign to ensure proper execution of the app bundle
-        system "/usr/bin/codesign", "-f", "-s", "-", "--deep", "#{opt_prefix}/Morpheus.app" if OS.mac?
-      end
+      # Sign to ensure proper execution of the app bundle
+      run "post-install", base: :libexec
     end
   end
 
