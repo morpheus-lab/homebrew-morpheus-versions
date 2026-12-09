@@ -4,7 +4,7 @@ class MorpheusRelease < Formula
   license "BSD-3-Clause"
   head "https://gitlab.com/morpheus.lab/morpheus.git", branch: "release_2.4.2"
 
-  option "with-sbml", "Enable SBML import via the internal libSBML build"
+  # option "with-sbml", "Enable SBML import via the internal libSBML build"
 
   depends_on "boost" => :build
   depends_on "cmake" => :build
@@ -24,6 +24,7 @@ class MorpheusRelease < Formula
 
   on_macos do
     depends_on "libomp"
+    depends_on "brewsci/homebrew-bio/libSBML" => :optional  # generates --with-libSBML option
   end
 
   # Needs patched xtensor version until https://github.com/xtensor-stack/xtensor/issues/2892 is fixed
@@ -113,23 +114,23 @@ class MorpheusRelease < Formula
       end
     end
 
-    resource("libsbml").stage do
-      mkdir "build" do
-        system "cmake", "-S", "..", "-B", ".",
-               "-DLIBSBML_SKIP_SHARED_LIBRARY=ON",
-               "-DWITH_CPP_NAMESPACE=OFF",
-               "-DWITH_JAVA=OFF",
-               "-DWITH_PYTHON=OFF",
-               "-DWITH_SWIG=OFF",
-               "-DWITH_LIBXML=ON",
-               "-DWITH_BZIP2=OFF",
-               "-DENABLE_COMP=ON",
-               "-DENABLE_DISTRIB=ON",
-               *std_cmake_args(install_prefix: buildpath)
-        system "cmake", "--build", "."
-        system "cmake", "--install", "."
-      end
-    end
+    #resource("libsbml").stage do
+    #  mkdir "build" do
+    #    system "cmake", "-S", "..", "-B", ".",
+    #           "-DLIBSBML_SKIP_SHARED_LIBRARY=ON",
+    #           "-DWITH_CPP_NAMESPACE=OFF",
+    #           "-DWITH_JAVA=OFF",
+    #           "-DWITH_PYTHON=OFF",
+    #           "-DWITH_SWIG=OFF",
+    #           "-DWITH_LIBXML=ON",
+    #           "-DWITH_BZIP2=OFF",
+    #           "-DENABLE_COMP=ON",
+    #           "-DENABLE_DISTRIB=ON",
+    #           *std_cmake_args(install_prefix: buildpath)
+    #    system "cmake", "--build", "."
+    #    system "cmake", "--install", "."
+    #  end
+    #end
 
     # Avoid statically linking to Boost libraries when `-DBUILD_TESTING=OFF`
     cmakelists = ["CMakeLists.txt", "morpheus/CMakeLists.txt"]
@@ -154,7 +155,7 @@ class MorpheusRelease < Formula
       args << "-DBREW_FORMULA_DEPLOYMENT=ON"
 
       # SBML import currently disabled by default due to libSBML build errors with some macOS SDKs
-      args << "-DMORPHEUS_SBML=OFF" if build.without? "sbml"
+      args << "-DMORPHEUS_SBML=OFF" if build.without? "libSBML"
     end
 
     system "cmake", "-S", ".", "-B", "build", *args, *std_cmake_args
