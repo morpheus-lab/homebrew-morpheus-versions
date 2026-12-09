@@ -4,18 +4,16 @@ class MorpheusRelease < Formula
   license "BSD-3-Clause"
   head "https://gitlab.com/morpheus.lab/morpheus.git", branch: "release_2.4.2"
 
-  option "with-sbml", "Enable SBML import via the internal libSBML build"
-
   depends_on "boost" => :build
   depends_on "cmake" => :build
   depends_on "doxygen" => :build
-  depends_on "ninja" => :build
   depends_on "ginkgo"
   depends_on "gnuplot"
   depends_on "graphviz"
   depends_on "hdf5"
   depends_on "libtiff"
   depends_on "qt"
+  depends_on "brewsci/bio/libsbml" => :recommended
   depends_on "ffmpeg" => :recommended # Runtime dependencies
 
   uses_from_macos "bzip2"
@@ -50,11 +48,6 @@ class MorpheusRelease < Formula
   resource "highfive" do
     url "https://github.com/highfive-devs/highfive/archive/refs/tags/v3.3.0.tar.gz"
     sha256 "325cfbcf0c0296a6dd26f3b088801b7ebb8d6f109c0565c11d2d8c4af3253bff"
-  end
-
-  resource "libsbml" do
-    url "https://github.com/sbmlteam/libsbml/archive/refs/tags/v5.20.2.tar.gz"
-    sha256 "a196cab964b0b41164d4118ef20523696510bbfd264a029df00091305a1af540"
   end
 
   def install
@@ -113,24 +106,6 @@ class MorpheusRelease < Formula
       end
     end
 
-    resource("libsbml").stage do
-      mkdir "build" do
-        system "cmake", "-S", "..", "-B", ".",
-               "-DLIBSBML_SKIP_SHARED_LIBRARY=ON",
-               "-DWITH_CPP_NAMESPACE=OFF",
-               "-DWITH_JAVA=OFF",
-               "-DWITH_PYTHON=OFF",
-               "-DWITH_SWIG=OFF",
-               "-DWITH_LIBXML=ON",
-               "-DWITH_BZIP2=OFF",
-               "-DENABLE_COMP=ON",
-               "-DENABLE_DISTRIB=ON",
-               *std_cmake_args(install_prefix: buildpath)
-        system "cmake", "--build", "."
-        system "cmake", "--install", "."
-      end
-    end
-
     # Avoid statically linking to Boost libraries when `-DBUILD_TESTING=OFF`
     cmakelists = ["CMakeLists.txt", "morpheus/CMakeLists.txt"]
     inreplace cmakelists, "set(Boost_USE_STATIC_LIBS ON)", "set(Boost_USE_STATIC_LIBS OFF)"
@@ -140,21 +115,21 @@ class MorpheusRelease < Formula
     ENV.append_to_cflags "-Wno-missing-template-arg-list-after-template-kw" if OS.mac?
 
     # use branch name and Git commit hash as binary suffix
-    binary_suffix = "#{self.class.head.specs[:branch]}-#{`git rev-parse HEAD`.strip[0, 7]}"
+    branch_name = self.class.head.specs[:branch]
+    git_commit = `git rev-parse HEAD`.strip[0, 7]
+    binary_suffix = "#{branch_name}-#{git_commit}"
 
     args = [
-      "-G",
-      "Ninja", # has to build with Ninja until: https://gitlab.kitware.com/cmake/cmake/-/issues/25142
-      "-DMORPHEUS_BINARY_SUFFIX=#{binary_suffix}",
       "-DCMAKE_PREFIX_PATH=#{buildpath}",
+      "-DMORPHEUS_BINARY_SUFFIX=#{binary_suffix}",
     ]
 
     if OS.mac?
       args << "-DMORPHEUS_RELEASE_BUNDLE=ON"
       args << "-DBREW_FORMULA_DEPLOYMENT=ON"
 
-      # SBML import currently disabled by default due to libSBML build errors with some macOS SDKs
-      args << "-DMORPHEUS_SBML=OFF" if build.without? "sbml"
+      # Disable SBML import if --without-libsbml is passed
+      args << "-DMORPHEUS_SBML=OFF" if build.without? "libsbml"
     end
 
     system "cmake", "-S", ".", "-B", "build", *args, *std_cmake_args
@@ -168,15 +143,26 @@ class MorpheusRelease < Formula
 
     # Set PATH environment variable including Homebrew prefix in macOS app bundle
     inreplace "#{prefix}/Morpheus.app/Contents/Info.plist", "HOMEBREW_BIN_PATH", "#{HOMEBREW_PREFIX}/bin"
+
+    # Capture opt_prefix in post-install
+    (libexec/"post-install").write <<~SH
+      #!/bin/sh
+      [ "$(uname -m)" = "arm64" ] || exit 0
+      exec /usr/bin/codesign -f -s - "#{opt_prefix}/Morpheus.app"
+    SH
+    chmod 0755, libexec/"post-install"
   end
 
-  def post_install
-    # Sign to ensure proper execution of the app bundle
-    system "/usr/bin/codesign", "-f", "-s", "-", "--deep", "#{prefix}/Morpheus.app" if OS.mac?
+  post_install_steps do
+    on_macos do
+      # Sign to ensure proper execution of the app bundle
+      run "post-install", base: :libexec
+    end
   end
 
   def caveats
     on_macos do
+      branch_name = self.class.head.specs[:branch]
       <<~EOS
         To start the Morpheus GUI, type the following command:
 
@@ -184,9 +170,9 @@ class MorpheusRelease < Formula
 
         Or add Morpheus to your Applications folder with:
 
-          ln -sf #{opt_prefix}/Morpheus.app /Applications/Morpheus-#{self.class.head.specs[:branch]}.app
+          ln -sf #{opt_prefix}/Morpheus.app /Applications/Morpheus-#{branch_name}.app
 
-        For more information about this branch, visit: https://gitlab.com/morpheus.lab/morpheus/-/tree/#{self.class.head.specs[:branch]}
+        For more information about this branch, visit: https://gitlab.com/morpheus.lab/morpheus/-/tree/#{branch_name}
       EOS
     end
   end
