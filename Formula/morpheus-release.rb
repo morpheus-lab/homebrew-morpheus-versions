@@ -24,7 +24,7 @@ class MorpheusRelease < Formula
 
   on_macos do
     depends_on "libomp"
-    depends_on "brewsci/homebrew-bio/libSBML" => :optional  # generates --with-libSBML option
+    depends_on "brewsci/bio/libsbml" => :optional  # generates --with-libsbml option
   end
 
   # Needs patched xtensor version until https://github.com/xtensor-stack/xtensor/issues/2892 is fixed
