@@ -4,8 +4,6 @@ class MorpheusRelease < Formula
   license "BSD-3-Clause"
   head "https://gitlab.com/morpheus.lab/morpheus.git", branch: "release_2.4.2"
 
-  # option "with-sbml", "Enable SBML import via the internal libSBML build"
-
   depends_on "boost" => :build
   depends_on "cmake" => :build
   depends_on "doxygen" => :build
@@ -112,24 +110,6 @@ class MorpheusRelease < Formula
         system "cmake", "--install", "."
       end
     end
-
-    #resource("libsbml").stage do
-    #  mkdir "build" do
-    #    system "cmake", "-S", "..", "-B", ".",
-    #           "-DLIBSBML_SKIP_SHARED_LIBRARY=ON",
-    #           "-DWITH_CPP_NAMESPACE=OFF",
-    #           "-DWITH_JAVA=OFF",
-    #           "-DWITH_PYTHON=OFF",
-    #           "-DWITH_SWIG=OFF",
-    #           "-DWITH_LIBXML=ON",
-    #           "-DWITH_BZIP2=OFF",
-    #           "-DENABLE_COMP=ON",
-    #           "-DENABLE_DISTRIB=ON",
-    #           *std_cmake_args(install_prefix: buildpath)
-    #    system "cmake", "--build", "."
-    #    system "cmake", "--install", "."
-    #  end
-    #end
 
     # Avoid statically linking to Boost libraries when `-DBUILD_TESTING=OFF`
     cmakelists = ["CMakeLists.txt", "morpheus/CMakeLists.txt"]
