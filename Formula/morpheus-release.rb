@@ -163,16 +163,20 @@ class MorpheusRelease < Formula
 
     return unless OS.mac?
 
-    bin.install_symlink "#{prefix}/Morpheus.app/Contents/MacOS/morpheus-#{binary_suffix}" => "morpheus"
-    bin.install_symlink "#{prefix}/Morpheus.app/Contents/MacOS/morpheus-#{binary_suffix}-gui" => "morpheus-gui"
+    bin.install_symlink "#{opt_prefix}/Morpheus.app/Contents/MacOS/morpheus-#{binary_suffix}" => "morpheus"
+    bin.install_symlink "#{opt_prefix}/Morpheus.app/Contents/MacOS/morpheus-#{binary_suffix}-gui" => "morpheus-gui"
 
     # Set PATH environment variable including Homebrew prefix in macOS app bundle
     inreplace "#{prefix}/Morpheus.app/Contents/Info.plist", "HOMEBREW_BIN_PATH", "#{HOMEBREW_PREFIX}/bin"
   end
 
   post_install_steps do
-    # Sign to ensure proper execution of the app bundle
-    system "/usr/bin/codesign", "-f", "-s", "-", "--deep", "#{prefix}/Morpheus.app" if OS.mac?
+    on_macos do
+      if Hardware::CPU.arm?
+        # Sign to ensure proper execution of the app bundle
+        system "/usr/bin/codesign", "-f", "-s", "-", "--deep", "#{opt_prefix}/Morpheus.app" if OS.mac?
+      end
+    end
   end
 
   def caveats
