@@ -15,6 +15,7 @@ class MorpheusRelease < Formula
   depends_on "hdf5"
   depends_on "libtiff"
   depends_on "qt"
+  depends_on "brewsci/bio/libsbml" => :recommended # Generates --without-libsbml option
   depends_on "ffmpeg" => :recommended # Runtime dependencies
 
   uses_from_macos "bzip2"
@@ -23,7 +24,6 @@ class MorpheusRelease < Formula
 
   on_macos do
     depends_on "libomp"
-    depends_on "brewsci/bio/libsbml" => :optional  # generates --with-libsbml option
   end
 
   # Needs patched xtensor version until https://github.com/xtensor-stack/xtensor/issues/2892 is fixed
